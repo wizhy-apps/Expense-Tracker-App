@@ -108,6 +108,16 @@ fun OnboardingScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to colors.heroGradientStart.copy(alpha = 0.25f),
+                            0.32f to colors.heroGradientEnd.copy(alpha = 0.35f),
+                            0.65f to colors.backgroundPrimary,
+                            1.0f to colors.backgroundPrimary,
+                        ),
+                    ),
+                )
                 .padding(horizontal = WizhySpacing.xl, vertical = WizhySpacing.lg),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {

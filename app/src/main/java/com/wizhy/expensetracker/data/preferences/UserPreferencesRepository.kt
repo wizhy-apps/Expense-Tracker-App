@@ -20,14 +20,24 @@ private val Context.userPrefsDataStore: DataStore<Preferences> by preferencesDat
 )
 
 data class UserPreferences(
-    val themeMode: ThemeMode = ThemeMode.DARK,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
     val defaultCurrencyCode: String = "INR",
     val onboardingCompleted: Boolean = false,
     val appLockEnabled: Boolean = false,
     val biometricEnabled: Boolean = false,
     val pinHash: String? = null,
     val pinSalt: String? = null,
-)
+    val firstName: String = "",
+    val lastName: String = "",
+    val email: String = "",
+    val avatarPath: String? = null,
+) {
+    val displayName: String
+        get() = listOf(firstName.trim(), lastName.trim())
+            .filter { it.isNotEmpty() }
+            .joinToString(" ")
+            .ifEmpty { "Wizhy User" }
+}
 
 class UserPreferencesRepository(private val context: Context) {
 
@@ -39,6 +49,10 @@ class UserPreferencesRepository(private val context: Context) {
         val BIOMETRIC_ENABLED = booleanPreferencesKey("biometric_enabled")
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val PIN_SALT = stringPreferencesKey("pin_salt")
+        val FIRST_NAME = stringPreferencesKey("profile_first_name")
+        val LAST_NAME = stringPreferencesKey("profile_last_name")
+        val EMAIL = stringPreferencesKey("profile_email")
+        val AVATAR_PATH = stringPreferencesKey("profile_avatar_path")
     }
 
     val preferences: Flow<UserPreferences> = context.userPrefsDataStore.data
@@ -58,8 +72,33 @@ class UserPreferencesRepository(private val context: Context) {
                 biometricEnabled = prefs[Keys.BIOMETRIC_ENABLED] ?: false,
                 pinHash = prefs[Keys.PIN_HASH],
                 pinSalt = prefs[Keys.PIN_SALT],
+                firstName = prefs[Keys.FIRST_NAME] ?: "",
+                lastName = prefs[Keys.LAST_NAME] ?: "",
+                email = prefs[Keys.EMAIL] ?: "",
+                avatarPath = prefs[Keys.AVATAR_PATH],
             )
         }
+
+    suspend fun updateProfile(
+        firstName: String,
+        lastName: String,
+        email: String,
+        avatarPath: String? = null,
+        updateAvatar: Boolean = false,
+    ) {
+        context.userPrefsDataStore.edit { prefs ->
+            prefs[Keys.FIRST_NAME] = firstName.trim()
+            prefs[Keys.LAST_NAME] = lastName.trim()
+            prefs[Keys.EMAIL] = email.trim()
+            if (updateAvatar) {
+                if (avatarPath.isNullOrBlank()) {
+                    prefs.remove(Keys.AVATAR_PATH)
+                } else {
+                    prefs[Keys.AVATAR_PATH] = avatarPath
+                }
+            }
+        }
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.userPrefsDataStore.edit { it[Keys.THEME_MODE] = mode.name }

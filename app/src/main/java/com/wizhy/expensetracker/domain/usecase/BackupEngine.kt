@@ -3,6 +3,7 @@ package com.wizhy.expensetracker.domain.usecase
 import com.wizhy.expensetracker.data.local.entity.AccountEntity
 import com.wizhy.expensetracker.data.local.entity.BudgetEntity
 import com.wizhy.expensetracker.data.local.entity.CategoryEntity
+import com.wizhy.expensetracker.data.local.entity.GoalEntity
 import com.wizhy.expensetracker.data.local.entity.RecurringRuleEntity
 import com.wizhy.expensetracker.data.local.entity.TagEntity
 import com.wizhy.expensetracker.data.local.entity.TransactionEntity
@@ -25,6 +26,7 @@ data class BackupPayload(
     val transactionTags: List<TransactionTagCrossRef>,
     val budgets: List<BudgetEntity>,
     val recurringRules: List<RecurringRuleEntity>,
+    val goals: List<GoalEntity> = emptyList(),
 )
 
 object BackupEngine {
@@ -174,6 +176,29 @@ object BackupEngine {
             },
         )
 
+        root.put(
+            "goals",
+            JSONArray().apply {
+                payload.goals.forEach { g ->
+                    put(
+                        JSONObject().apply {
+                            put("id", g.id)
+                            put("name", g.name)
+                            put("targetAmountMinor", g.targetAmountMinor)
+                            put("savedAmountMinor", g.savedAmountMinor)
+                            put("currencyCode", g.currencyCode)
+                            put("iconName", g.iconName)
+                            put("colorHex", g.colorHex)
+                            put("targetDateEpochMs", g.targetDateEpochMs ?: JSONObject.NULL)
+                            put("isArchived", g.isArchived)
+                            put("createdAtEpochMs", g.createdAtEpochMs)
+                            put("updatedAtEpochMs", g.updatedAtEpochMs)
+                        },
+                    )
+                }
+            },
+        )
+
         return root.toString(2)
     }
 
@@ -295,6 +320,26 @@ object BackupEngine {
                 )
             }
 
+            val goalsArr = root.optJSONArray("goals") ?: JSONArray()
+            val goals = (0 until goalsArr.length()).map { i ->
+                val o = goalsArr.getJSONObject(i)
+                val target = o.getLong("targetAmountMinor")
+                if (target <= 0L) throw IllegalArgumentException("Invalid goal target amount in backup.")
+                GoalEntity(
+                    id = o.getLong("id"),
+                    name = o.getString("name"),
+                    targetAmountMinor = target,
+                    savedAmountMinor = o.optLong("savedAmountMinor", 0L).coerceAtLeast(0L),
+                    currencyCode = o.getString("currencyCode"),
+                    iconName = o.optString("iconName", "savings"),
+                    colorHex = o.optLong("colorHex", 0xFFF97316),
+                    targetDateEpochMs = o.optLongOrNull("targetDateEpochMs"),
+                    isArchived = o.optBoolean("isArchived", false),
+                    createdAtEpochMs = o.optLong("createdAtEpochMs", exportedAt),
+                    updatedAtEpochMs = o.optLong("updatedAtEpochMs", exportedAt),
+                )
+            }
+
             BackupPayload(
                 schemaVersion = version,
                 exportedAtEpochMs = exportedAt,
@@ -305,6 +350,7 @@ object BackupEngine {
                 transactionTags = refs,
                 budgets = budgets,
                 recurringRules = recurring,
+                goals = goals,
             )
         }
     }

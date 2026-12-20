@@ -9,18 +9,18 @@ import org.junit.Test
 class Phase1FoundationTest {
 
     @Test
-    fun themeModeFromStored_defaultsToDarkWhenNullOrInvalid() {
-        assertEquals(ThemeMode.DARK, ThemeMode.fromStored(null))
-        assertEquals(ThemeMode.DARK, ThemeMode.fromStored("UNKNOWN"))
-        assertEquals(ThemeMode.LIGHT, ThemeMode.fromStored("LIGHT"))
+    fun themeModeFromStored_defaultsToLightWhenNullOrInvalid() {
+        assertEquals(ThemeMode.LIGHT, ThemeMode.fromStored(null))
+        assertEquals(ThemeMode.LIGHT, ThemeMode.fromStored("UNKNOWN"))
+        assertEquals(ThemeMode.DARK, ThemeMode.fromStored("DARK"))
         assertEquals(ThemeMode.SYSTEM, ThemeMode.fromStored("SYSTEM"))
     }
 
     @Test
-    fun bottomNavigation_hasFivePrimaryDestinations() {
-        assertEquals(5, WizhyDestination.bottomNavItems.size)
+    fun bottomNavigation_hasFourPrimaryDestinations() {
+        assertEquals(4, WizhyDestination.bottomNavItems.size)
         assertEquals(
-            listOf("home", "transactions", "statistics", "budget", "settings"),
+            listOf("home", "statistics", "budget", "settings"),
             WizhyDestination.bottomNavItems.map { it.route },
         )
     }

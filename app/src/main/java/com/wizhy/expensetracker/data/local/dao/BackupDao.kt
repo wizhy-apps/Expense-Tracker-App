@@ -8,6 +8,7 @@ import androidx.room.Transaction
 import com.wizhy.expensetracker.data.local.entity.AccountEntity
 import com.wizhy.expensetracker.data.local.entity.BudgetEntity
 import com.wizhy.expensetracker.data.local.entity.CategoryEntity
+import com.wizhy.expensetracker.data.local.entity.GoalEntity
 import com.wizhy.expensetracker.data.local.entity.RecurringRuleEntity
 import com.wizhy.expensetracker.data.local.entity.TagEntity
 import com.wizhy.expensetracker.data.local.entity.TransactionEntity
@@ -37,6 +38,9 @@ interface BackupDao {
     @Query("SELECT * FROM recurring_rules")
     suspend fun getAllRecurringRules(): List<RecurringRuleEntity>
 
+    @Query("SELECT * FROM goals")
+    suspend fun getAllGoals(): List<GoalEntity>
+
     @Query("DELETE FROM transaction_tags")
     suspend fun clearTransactionTags()
 
@@ -45,6 +49,9 @@ interface BackupDao {
 
     @Query("DELETE FROM budgets")
     suspend fun clearBudgets()
+
+    @Query("DELETE FROM goals")
+    suspend fun clearGoals()
 
     @Query("DELETE FROM recurring_rules")
     suspend fun clearRecurringRules()
@@ -79,11 +86,15 @@ interface BackupDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRecurringRules(items: List<RecurringRuleEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertGoals(items: List<GoalEntity>)
+
     @Transaction
     suspend fun replaceAllData(payload: BackupPayload) {
         clearTransactionTags()
         clearTransactions()
         clearBudgets()
+        clearGoals()
         clearRecurringRules()
         clearTags()
         clearCategories()
@@ -96,6 +107,7 @@ interface BackupDao {
         insertTags(payload.tags)
         insertTransactionTags(payload.transactionTags)
         insertBudgets(payload.budgets)
+        insertGoals(payload.goals)
     }
 
     @Transaction
@@ -103,6 +115,7 @@ interface BackupDao {
         clearTransactionTags()
         clearTransactions()
         clearBudgets()
+        clearGoals()
         clearRecurringRules()
         clearTags()
         clearAccounts()

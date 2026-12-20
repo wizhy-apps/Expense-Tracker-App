@@ -173,6 +173,25 @@ class AddEditTransactionViewModel(
         }
     }
 
+    fun createQuickCategory(name: String, iconName: String = "category", colorHex: Long = 0xFF7C5CFC) {
+        val catType = if (_uiState.value.type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
+        viewModelScope.launch {
+            categoryRepository.addCustomCategory(
+                name = name,
+                type = catType,
+                iconName = iconName,
+                colorHex = colorHex,
+            ).onSuccess { newId ->
+                val updated = categoryRepository.observeAll().first()
+                _uiState.update { state ->
+                    state.copy(categories = updated, selectedCategoryId = newId, errorMessage = null)
+                }
+            }.onFailure { err ->
+                _uiState.update { it.copy(errorMessage = err.message ?: "Unable to create category.") }
+            }
+        }
+    }
+
     fun save() {
         val state = _uiState.value
         val account = state.accounts.firstOrNull { it.id == state.selectedAccountId }

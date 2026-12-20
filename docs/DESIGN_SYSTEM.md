@@ -1,46 +1,46 @@
 # Design System — Wizhy Expense
 
-Inspired by the **Sleek Expense Tracker** dark-mode fintech aesthetic, adapted into an original **Wizhy Studio** Material 3 design system.
+Airy, modern **Lavender-Purple Light** fintech Material 3 design system (default), with full **Dark Lavender** and **System Default** theme support.
 
 ## 1. Visual Direction
-- **Dark-first OLED/Charcoal aesthetic** (initial default), with full **Light** and **Follow System** theme support.
-- High-contrast typography, generous rounded surfaces, subtle hairline borders, and restrained electric-blue glow accents on hero balance cards.
-- Strictly avoids cluttered gradients or decorative noise.
+- **Light Lavender default:** Crisp off-white canvas (`#F6F6FA`), pure white rounded cards (`#FFFFFF`), soft violet hero gradients (`#8B5CF6` → `#B59CFF` → `#ECE6FF`), and subtle hairline borders (`#EAEAF0`).
+- **Dark Lavender option:** Deep charcoal-violet canvas (`#0F0E17`), elevated cards (`#1A1826`), and soft purple accent (`#9D84FF`).
+- **Navigation Shell:** 4 primary tabs (`Home`, `Report`, `Plan`, `Settings`) with a centered floating circular Lavender `+` FAB overlapping the top edge of the bottom bar.
+- **Iconography:** Vibrant rounded-square tinted icon tiles (`WizhyIconTile` + `WizhyIcons`) mapped to every category, account type, and savings goal.
 
 ## 2. Semantic Color Tokens
 
-### Dark Theme (Default)
+### Light Theme (Default)
 | Token | Hex | Usage |
 |---|---|---|
-| `BackgroundPrimary` | `#0A0D14` | Main screen canvas |
-| `SurfaceCard` | `#121722` | Standard cards, list containers |
-| `SurfaceElevated` | `#1A2130` | Sheets, dialogs, elevated controls |
-| `BorderSubtle` | `#242D3F` | 1dp card outlines & dividers |
-| `AccentPrimary` | `#2979FF` | Electric blue primary CTAs, active nav, focus |
-| `AccentGlow` | `#2979FF` (18% alpha) | Subtle hero card glow |
-| `IncomeMint` | `#00E676` | Income amounts, positive trends |
-| `ExpenseCoral` | `#FF5252` | Expense amounts, over-budget alerts |
-| `WarningAmber` | `#FFB300` | 75%–90% budget threshold warnings |
-| `TransferCyan` | `#00B0FF` | Transfer indicators |
-| `TextPrimary` | `#F4F7FC` | Primary headings & amounts |
-| `TextSecondary` | `#94A3B8` | Labels, timestamps, subtitles |
+| `backgroundPrimary` | `#F6F6FA` | Main screen canvas |
+| `surfaceCard` | `#FFFFFF` | Cards, list containers, bottom bar |
+| `surfaceElevated` | `#F0EFF5` | Pill toggles, chips, inactive bars |
+| `borderSubtle` | `#EAEAF0` | Hairline card outlines & dividers |
+| `accentPrimary` | `#7C5CFC` | Primary purple CTAs, active tabs, `+` FAB |
+| `heroGradientStart/Mid/End` | `#8B5CF6` / `#B59CFF` / `#ECE6FF` | Curved Home hero & soft screen headers |
+| `incomeMint` | `#10B981` | Income amounts & positive deltas |
+| `expenseCoral` | `#EF4444` | Expense amounts & negative deltas |
+| `warningAmber` | `#F97316` | Goal behind-schedule strip & alerts |
+| `transferCyan` | `#2E90FA` | Transfers, donut segments, progress bars |
+| `textPrimary` | `#111318` | Bold headings & amounts |
+| `textSecondary` | `#6B7280` | Labels, timestamps, subtitles |
 
-### Light Theme
+### Dark Theme
 | Token | Hex | Usage |
 |---|---|---|
-| `BackgroundPrimary` | `#F6F8FC` | Main screen canvas |
-| `SurfaceCard` | `#FFFFFF` | Standard cards |
-| `SurfaceElevated` | `#EEF2F8` | Sheets, chips, secondary surfaces |
-| `BorderSubtle` | `#DCE3EE` | 1dp card outlines & dividers |
-| `AccentPrimary` | `#1565C0` | Accessible blue on light surfaces |
-| `IncomeMint` | `#008947` | High-contrast green for income |
-| `ExpenseCoral` | `#D32F2F` | High-contrast red for expenses |
-| `WarningAmber` | `#E65100` | High-contrast amber warning |
-| `TextPrimary` | `#0F172A` | Primary text |
-| `TextSecondary` | `#475569` | Secondary text |
+| `backgroundPrimary` | `#0F0E17` | Main screen canvas |
+| `surfaceCard` | `#1A1826` | Standard cards |
+| `surfaceElevated` | `#242134` | Pill toggles & sheets |
+| `borderSubtle` | `#2E2A42` | Hairline card outlines |
+| `accentPrimary` | `#9D84FF` | Accessible violet accent |
+| `incomeMint` | `#34D399` | Income amounts |
+| `expenseCoral` | `#F87171` | Expense amounts |
+| `textPrimary` | `#F5F3FF` | Primary text |
+| `textSecondary` | `#A1A1B5` | Secondary text |
 
 ## 3. Typography, Spacing & Shape Tokens
-- **Typography:** Material 3 scale with tabular numerals (`fontFeatureSettings = "tnum"`) for all monetary amounts so columns align cleanly.
-- **Spacing Scale:** `4dp` (`xs`), `8dp` (`sm`), `12dp` (`md`), `16dp` (`lg`), `24dp` (`xl`), `32dp` (`2xl`).
-- **Corner Radii:** `12dp` (chips/buttons), `16dp` (transaction rows/inputs), `24dp` (hero cards/bottom sheets).
-- **Accessibility:** Minimum `48dp x 48dp` touch targets, TalkBack `contentDescription` on all icon buttons/charts, and full support for system font scaling.
+- **Typography:** Material 3 scale with tabular numerals (`fontFeatureSettings = "tnum"`) for all amounts, plus split-opacity decimals (`WizhySplitAmountText`) on hero totals.
+- **Spacing Scale:** `4dp` (`xs`), `8dp` (`sm`), `12dp` (`md`), `16dp` (`lg`), `24dp` (`xl`), `32dp` (`xxl`).
+- **Corner Radii:** `14dp` (small/chips), `20dp` (medium/cards), `28dp` (large/hero & bottom sheets), `999dp` (pills/buttons).
+- **Accessibility:** Minimum `48dp x 48dp` touch targets and clear TalkBack `contentDescription` on all controls.

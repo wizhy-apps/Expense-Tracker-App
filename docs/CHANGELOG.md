@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0-lavender-ui] - 2026-12-21 (Premium Lavender UI Redesign — Phases 1–6)
+### Added & Updated
+- **Theme & Navigation Shell (Phase 1):** Switched default theme to airy **Light Lavender** (`#7C5CFC`, `#F6F6FA`, `#FFFFFF`) with matching **Dark Lavender** option. Added `WizhyIcons.kt`, `WizhyIconTile`, `WizhyCircularBackButton`, `WizhySegmentedPillToggle`, `WizhyMonthPickerPill`, `WizhySplitAmountText`, and `WizhyNotchedBottomBar` (4 tabs: `Home`, `Report`, `Plan`, `Settings` + centered floating Lavender `+` FAB).
+- **Data Layer (Phase 2):** Added Room `v1 → v2` non-destructive `MIGRATION_1_2` with `GoalEntity`, `GoalDao`, `GoalRepository`, `GoalProgressCalculator`, and unit tests. Added optional backwards-compatible `goals` support to `BackupDao`/`BackupEngine`. Added 100% offline local profile fields (`firstName`, `lastName`, `email`, `avatarPath`) to `UserPreferencesRepository`.
+- **Home Screen (Phase 3):** Curved lavender gradient hero header, avatar + wallet badge, frosted month pill, notification bell sheet (budget alerts >=75% + quick menu), split-opacity balance, weekly delta pill, rounded white `"Your Money"` panel, Income/Expenses cards, dark `"Your insight is ready | View Report >"` bar, and date-grouped transactions with colorful category icon tiles.
+- **Report Screen (Phase 4):** Interactive Compose `Canvas` segmented Donut chart with floating black `%` tooltip pill, Bar chart toggle, `Expenses | Income` pill toggle, month selector, and category breakdown cards with `vs last month` delta pills.
+- **My Plan Screen (Phase 5):** Featured Goal card with striped progress bar, dot knob, schedule status strip, Add Funds/Delete menu, plus Budget cards with circular percentage rings.
+- **Add Expense, Select Category, Settings & Edit Profile (Phase 6):** Custom T9 numeric keypad, horizontal category chips + `More` opening 4-column `SelectCategoryScreen` grid with search & `+ Add` custom category; Settings with offline profile card, purple `100% Offline Vault` banner, grouped cards, `EditProfileScreen` with local `PickVisualMedia` avatar saved as `profile_avatar.webp`, and Lavender gradient harmonization on `OnboardingScreen`.
+
 ## [1.0.0-ui-phase1] - 2026-12-21 (Onboarding Redesign & WebP Assets)
 ### Added & Updated
 - Added 4 optimized **WebP** illustrations in `app/src/main/res/drawable-nodpi/` (`quality=86`, `method=6`, `31.0 KB` total): `onboarding_welcome.webp` (`512×512`, `12.5 KB`), `onboarding_currency.webp` (`384×384`, `8.2 KB`), `onboarding_account.webp` (`384×384`, `5.6 KB`), and `onboarding_lock.webp` (`384×384`, `4.7 KB`).

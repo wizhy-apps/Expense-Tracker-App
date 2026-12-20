@@ -1,363 +1,571 @@
 package com.wizhy.expensetracker.ui.screens.statistics
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.DonutLarge
+import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.wizhy.expensetracker.domain.calculator.DailySpendingPoint
-import com.wizhy.expensetracker.domain.calculator.MonthlyFlowPoint
-import com.wizhy.expensetracker.domain.calculator.StatisticsSnapshot
+import androidx.compose.ui.unit.sp
 import com.wizhy.expensetracker.domain.model.MoneyCalculator
-import com.wizhy.expensetracker.ui.components.WizhyCard
+import com.wizhy.expensetracker.ui.components.WizhyCircularBackButton
 import com.wizhy.expensetracker.ui.components.WizhyEmptyState
-import com.wizhy.expensetracker.ui.components.WizhySectionHeader
+import com.wizhy.expensetracker.ui.components.WizhyIconTile
+import com.wizhy.expensetracker.ui.components.WizhyIcons
+import com.wizhy.expensetracker.ui.components.WizhyMonthPickerPill
+import com.wizhy.expensetracker.ui.components.WizhySegmentedPillToggle
+import com.wizhy.expensetracker.ui.components.WizhySplitAmountText
 import com.wizhy.expensetracker.ui.theme.WizhySpacing
 import com.wizhy.expensetracker.ui.theme.WizhyTheme
+import java.time.YearMonth
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 @Composable
 fun StatisticsScreen(
-    uiState: StatisticsSnapshot,
+    uiState: ReportUiState,
+    onBack: () -> Unit,
+    onMonthSelected: (YearMonth) -> Unit,
+    onSelectExpenseTab: (Boolean) -> Unit,
+    onSetDonutMode: (Boolean) -> Unit,
+    onSelectSlice: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = WizhyTheme.colors
-    val currency = uiState.currencyCode
+    val modeLabel = if (uiState.isExpenseTab) "Expenses" else "Income"
 
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = WizhySpacing.lg),
+            .background(colors.backgroundPrimary),
+        contentPadding = PaddingValues(
+            start = WizhySpacing.lg,
+            end = WizhySpacing.lg,
+            top = WizhySpacing.md,
+            bottom = 100.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(WizhySpacing.lg),
     ) {
+        // Top Header: <- Report | Month Picker
         item {
-            Spacer(modifier = Modifier.height(WizhySpacing.sm))
-            WizhySectionHeader(
-                title = "Statistics",
-                subtitle = "Spending trends & local insights ($currency)",
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    WizhyCircularBackButton(onClick = onBack)
+                    Text(
+                        text = "Report",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary,
+                    )
+                }
+                WizhyMonthPickerPill(
+                    selectedMonth = uiState.selectedMonth,
+                    onMonthSelected = onMonthSelected,
+                )
+            }
+        }
+
+        // Segmented Pill Toggle: Expenses | Income
+        item {
+            WizhySegmentedPillToggle(
+                options = listOf("Expenses", "Income"),
+                selectedIndex = if (uiState.isExpenseTab) 0 else 1,
+                onSelect = { onSelectExpenseTab(it == 0) },
             )
         }
 
-        if (!uiState.hasData) {
-            item {
+        // Section Header + Bar / Donut Toggle
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "$modeLabel Report",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = colors.textPrimary,
+                )
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = colors.surfaceElevated,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        ChartToggleIcon(
+                            icon = Icons.Outlined.BarChart,
+                            contentDescription = "Bar chart view",
+                            active = !uiState.showDonutChart,
+                            onClick = { onSetDonutMode(false) },
+                        )
+                        ChartToggleIcon(
+                            icon = Icons.Outlined.DonutLarge,
+                            contentDescription = "Donut chart view",
+                            active = uiState.showDonutChart,
+                            onClick = { onSetDonutMode(true) },
+                        )
+                    }
+                }
+            }
+        }
+
+        // Chart Area
+        item {
+            if (uiState.categories.isEmpty()) {
                 WizhyEmptyState(
-                    icon = Icons.Outlined.BarChart,
-                    title = "No spending data yet",
-                    description = "Record expenses and income to unlock weekly charts, monthly trends, and financial insights.",
+                    icon = Icons.Outlined.PieChart,
+                    title = "No $modeLabel Data",
+                    description = "Record some ${modeLabel.lowercase()} transactions in this month to see your interactive chart.",
+                )
+            } else if (uiState.showDonutChart) {
+                InteractiveDonutChart(
+                    items = uiState.categories,
+                    totalMinor = uiState.totalAmountMinor,
+                    currencyCode = uiState.currencyCode,
+                    totalLabel = "Total $modeLabel",
+                    selectedIndex = uiState.selectedCategoryIndex,
+                    onSelectSlice = onSelectSlice,
+                )
+            } else {
+                CategoryBarChart(
+                    items = uiState.categories.take(6),
+                    currencyCode = uiState.currencyCode,
                 )
             }
-        } else {
-            // Key Metrics Row
+        }
+
+        // Breakdown List Header
+        if (uiState.categories.isNotEmpty()) {
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(WizhySpacing.md),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    WizhyCard(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Avg. Daily Spend",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textSecondary,
-                        )
-                        Spacer(modifier = Modifier.height(WizhySpacing.xs))
-                        Text(
-                            text = MoneyCalculator.format(uiState.averageDailyExpenseMinor, currency),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = colors.textPrimary,
-                        )
-                    }
-                    WizhyCard(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Top Category",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textSecondary,
-                        )
-                        Spacer(modifier = Modifier.height(WizhySpacing.xs))
-                        Text(
-                            text = uiState.highestSpendingCategory?.categoryName ?: "None",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = colors.accentPrimary,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-
-            // Weekly Expense Chart
-            item {
-                WizhyCard {
                     Text(
-                        text = "Weekly Expenses (Mon–Sun)",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
+                        text = "All $modeLabel",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.textSecondary,
                     )
-                    Spacer(modifier = Modifier.height(WizhySpacing.md))
-                    WeeklyBarChart(
-                        points = uiState.weeklyPoints,
-                        barColor = colors.accentPrimary,
-                        trackColor = colors.surfaceElevated,
-                    )
-                }
-            }
-
-            // Monthly Income vs Expense Chart
-            item {
-                WizhyCard {
                     Text(
-                        text = "Income vs. Expenses (6 Months)",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                    )
-                    Spacer(modifier = Modifier.height(WizhySpacing.xs))
-                    Row(horizontalArrangement = Arrangement.spacedBy(WizhySpacing.lg)) {
-                        LegendDot(color = colors.incomeMint, label = "Income")
-                        LegendDot(color = colors.expenseCoral, label = "Expenses")
-                    }
-                    Spacer(modifier = Modifier.height(WizhySpacing.md))
-                    MonthlyComparisonChart(
-                        points = uiState.monthlyTrend,
-                        incomeColor = colors.incomeMint,
-                        expenseColor = colors.expenseCoral,
-                    )
-                }
-            }
-
-            // Category Breakdown
-            if (uiState.categoryBreakdown.isNotEmpty()) {
-                item {
-                    WizhyCard {
-                        Text(
-                            text = "Category Breakdown (This Month)",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.textPrimary,
-                        )
-                        Spacer(modifier = Modifier.height(WizhySpacing.md))
-                        Column(verticalArrangement = Arrangement.spacedBy(WizhySpacing.md)) {
-                            uiState.categoryBreakdown.forEach { cat ->
-                                Column(verticalArrangement = Arrangement.spacedBy(WizhySpacing.xs)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                    ) {
-                                        Text(
-                                            text = cat.categoryName,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = colors.textPrimary,
-                                        )
-                                        Text(
-                                            text = "${MoneyCalculator.format(cat.amountMinor, currency)} (${cat.percentage}%)",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = colors.textSecondary,
-                                        )
-                                    }
-                                    LinearProgressIndicator(
-                                        progress = { (cat.percentage / 100f).coerceIn(0f, 1f) },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(6.dp)
-                                            .clip(RoundedCornerShape(3.dp)),
-                                        color = Color(cat.colorHex),
-                                        trackColor = colors.surfaceElevated,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Rule-Based Insights
-            if (uiState.insights.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "Financial Insights",
-                        style = MaterialTheme.typography.titleMedium,
+                        text = "Total ${MoneyCalculator.format(uiState.totalAmountMinor, uiState.currencyCode)}",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
                         color = colors.textPrimary,
                     )
                 }
-                items(uiState.insights) { insight ->
-                    WizhyCard {
-                        Row(
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(WizhySpacing.md),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Lightbulb,
-                                contentDescription = null,
-                                tint = if (insight.isPositive) colors.incomeMint else colors.warningAmber,
-                            )
-                            Column {
-                                Text(
-                                    text = insight.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.textPrimary,
-                                )
-                                Spacer(modifier = Modifier.height(WizhySpacing.xs))
-                                Text(
-                                    text = insight.detail,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.textSecondary,
-                                )
-                            }
-                        }
-                    }
-                }
+            }
+
+            itemsIndexed(uiState.categories, key = { idx, item -> "${item.categoryId}_${idx}" }) { idx, item ->
+                val isSelected = idx == uiState.selectedCategoryIndex
+                CategoryReportCard(
+                    item = item,
+                    currencyCode = uiState.currencyCode,
+                    highlighted = isSelected,
+                    onClick = { onSelectSlice(idx) },
+                )
             }
         }
-
-        item { Spacer(modifier = Modifier.height(WizhySpacing.xxl)) }
     }
 }
 
 @Composable
-private fun LegendDot(color: Color, label: String) {
+private fun ChartToggleIcon(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
     val colors = WizhyTheme.colors
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Surface(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        shape = CircleShape,
+        color = if (active) colors.accentPrimary else Color.Transparent,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (active) Color.White else colors.textSecondary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun InteractiveDonutChart(
+    items: List<ReportCategoryItem>,
+    totalMinor: Long,
+    currencyCode: String,
+    totalLabel: String,
+    selectedIndex: Int?,
+    onSelectSlice: (Int) -> Unit,
+) {
+    val colors = WizhyTheme.colors
+    val chartSize = 248.dp
+    val strokeDp = 30.dp
+    val strokePx = with(LocalDensity.current) { strokeDp.toPx() }
+    val chartPx = with(LocalDensity.current) { chartSize.toPx() }
+    val gapDegrees = if (items.size > 1) 4.5f else 0f
+
+    val total = totalMinor.coerceAtLeast(1L).toFloat()
+    val sweeps = items.map { (it.amountMinor.toFloat() / total) * 360f }
+    val startAngles = mutableListOf<Float>()
+    var cursor = -90f
+    sweeps.forEach { sweep ->
+        startAngles.add(cursor)
+        cursor += sweep
+    }
+
+    val activeTooltipData = selectedIndex?.takeIf { it in items.indices }?.let { idx ->
+        val midAngleDeg = startAngles[idx] + sweeps[idx] / 2f
+        val rad = Math.toRadians(midAngleDeg.toDouble())
+        val radius = (chartPx - strokePx) / 2f
+        val cx = chartPx / 2f
+        val cy = chartPx / 2f
+        val x = cx + (radius * cos(rad)).toFloat()
+        val y = cy + (radius * sin(rad)).toFloat()
+        Triple(items[idx].percentOfTotal, x, y)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = WizhySpacing.sm),
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
-            modifier = Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(color),
-        )
-        Spacer(modifier = Modifier.width(WizhySpacing.xs))
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+            modifier = Modifier.size(chartSize),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(items) {
+                        detectTapGestures { tapOffset ->
+                            val cx = size.width / 2f
+                            val cy = size.height / 2f
+                            val dx = tapOffset.x - cx
+                            val dy = tapOffset.y - cy
+                            val dist = sqrt(dx * dx + dy * dy)
+                            val radius = (size.width - strokePx) / 2f
+                            if (dist >= radius - strokePx && dist <= radius + strokePx) {
+                                var angle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
+                                if (angle < -90f) angle += 360f
+                                var hitIdx = 0
+                                for (i in items.indices) {
+                                    if (angle >= startAngles[i] && angle < startAngles[i] + sweeps[i]) {
+                                        hitIdx = i
+                                        break
+                                    }
+                                }
+                                onSelectSlice(hitIdx)
+                            }
+                        }
+                    },
+            ) {
+                val inset = strokePx / 2f + 6f
+                val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                val topLeft = Offset(inset, inset)
+
+                // Soft background ring
+                drawArc(
+                    color = colors.surfaceElevated,
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx),
+                )
+
+                items.forEachIndexed { idx, item ->
+                    val sweep = (sweeps[idx] - gapDegrees).coerceAtLeast(1f)
+                    val isActive = idx == selectedIndex
+                    drawArc(
+                        color = Color(item.colorHex),
+                        startAngle = startAngles[idx] + gapDegrees / 2f,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(
+                            width = if (isActive) strokePx + 6f else strokePx,
+                            cap = StrokeCap.Butt,
+                        ),
+                    )
+                }
+            }
+
+            // Center Total Display
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = totalLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                WizhySplitAmountText(
+                    formattedAmount = MoneyCalculator.format(totalMinor, currencyCode),
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    primaryColor = colors.textPrimary,
+                    decimalColor = colors.textSecondary.copy(alpha = 0.7f),
+                )
+            }
+
+            // Floating Black Percentage Tooltip Pill
+            if (activeTooltipData != null) {
+                val (percent, px, py) = activeTooltipData
+                Surface(
+                    modifier = Modifier.offset {
+                        IntOffset(
+                            x = (px - chartPx / 2f).roundToInt(),
+                            y = (py - chartPx / 2f).roundToInt(),
+                        )
+                    },
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0xFF111318),
+                    shadowElevation = 6.dp,
+                ) {
+                    Text(
+                        text = "$percent%",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun WeeklyBarChart(
-    points: List<DailySpendingPoint>,
-    barColor: Color,
-    trackColor: Color,
+private fun CategoryBarChart(
+    items: List<ReportCategoryItem>,
+    currencyCode: String,
 ) {
     val colors = WizhyTheme.colors
-    val maxVal = points.maxOfOrNull { it.expenseMinor }?.coerceAtLeast(1L) ?: 1L
+    val maxAmt = items.maxOfOrNull { it.amountMinor }?.coerceAtLeast(1L) ?: 1L
 
-    Column {
-        Canvas(
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = colors.surfaceCard,
+        border = BorderStroke(1.dp, colors.borderSubtle),
+    ) {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(140.dp),
+                .height(200.dp)
+                .padding(WizhySpacing.lg),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.Bottom,
         ) {
-            if (points.isEmpty()) return@Canvas
-            val slotWidth = size.width / points.size
-            val barWidth = slotWidth * 0.45f
-            points.forEachIndexed { idx, pt ->
-                val left = idx * slotWidth + (slotWidth - barWidth) / 2f
-                drawRoundRect(
-                    color = trackColor,
-                    topLeft = Offset(left, 0f),
-                    size = Size(barWidth, size.height),
-                    cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
-                )
-                val ratio = (pt.expenseMinor.toFloat() / maxVal.toFloat()).coerceIn(0f, 1f)
-                val barHeight = size.height * ratio
-                if (barHeight > 0f) {
-                    drawRoundRect(
-                        color = barColor,
-                        topLeft = Offset(left, size.height - barHeight),
-                        size = Size(barWidth, barHeight),
-                        cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+            items.forEach { item ->
+                val heightFraction = (item.amountMinor.toFloat() / maxAmt.toFloat()).coerceIn(0.08f, 1f)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                ) {
+                    Text(
+                        text = "${item.percentOfTotal}%",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.textSecondary,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(24.dp)
+                            .fillMaxHeight(heightFraction * 0.72f)
+                            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                            .background(Color(item.colorHex)),
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = item.name.take(6),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
-        }
-        Spacer(modifier = Modifier.height(WizhySpacing.xs))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceAround,
-        ) {
-            points.forEach { pt ->
-                Text(
-                    text = pt.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textSecondary,
-                )
             }
         }
     }
 }
 
 @Composable
-private fun MonthlyComparisonChart(
-    points: List<MonthlyFlowPoint>,
-    incomeColor: Color,
-    expenseColor: Color,
+private fun CategoryReportCard(
+    item: ReportCategoryItem,
+    currencyCode: String,
+    highlighted: Boolean,
+    onClick: () -> Unit,
 ) {
     val colors = WizhyTheme.colors
-    val maxVal = points.maxOfOrNull { maxOf(it.incomeMinor, it.expenseMinor) }?.coerceAtLeast(1L) ?: 1L
+    val tint = Color(item.colorHex)
+    val progressFraction = (item.percentOfTotal / 100f).coerceIn(0.02f, 1f)
 
-    Column {
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(140.dp),
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceCard,
+        border = BorderStroke(
+            width = if (highlighted) 1.5.dp else 1.dp,
+            color = if (highlighted) tint else colors.borderSubtle,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (points.isEmpty()) return@Canvas
-            val slotWidth = size.width / points.size
-            val barWidth = slotWidth * 0.28f
-            val gap = 4.dp.toPx()
-            points.forEachIndexed { idx, pt ->
-                val center = idx * slotWidth + slotWidth / 2f
-                val incHeight = size.height * (pt.incomeMinor.toFloat() / maxVal.toFloat()).coerceIn(0f, 1f)
-                val expHeight = size.height * (pt.expenseMinor.toFloat() / maxVal.toFloat()).coerceIn(0f, 1f)
-
-                if (incHeight > 0f) {
-                    drawRoundRect(
-                        color = incomeColor,
-                        topLeft = Offset(center - barWidth - gap / 2f, size.height - incHeight),
-                        size = Size(barWidth, incHeight),
-                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    WizhyIconTile(
+                        icon = WizhyIcons.categoryIcon(item.iconName),
+                        tint = tint,
+                        size = 44.dp,
+                        iconSize = 22.dp,
+                        cornerRadius = 14.dp,
                     )
+                    Column {
+                        Text(
+                            text = item.name,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "${item.percentOfTotal}% of total",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
                 }
-                if (expHeight > 0f) {
-                    drawRoundRect(
-                        color = expenseColor,
-                        topLeft = Offset(center + gap / 2f, size.height - expHeight),
-                        size = Size(barWidth, expHeight),
-                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = MoneyCalculator.format(item.amountMinor, currencyCode),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = colors.textPrimary,
                     )
+                    val delta = item.vsLastMonthPercent
+                    if (delta != null) {
+                        val isHigher = delta > 0
+                        val sign = if (isHigher) "+" else ""
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (isHigher) colors.expenseSoftBg else Color(0xFFE8F8EE),
+                        ) {
+                            Text(
+                                text = "$sign$delta% vs last month",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 10.sp,
+                                ),
+                                color = if (isHigher) colors.expenseCoral else colors.incomeMint,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
                 }
             }
-        }
-        Spacer(modifier = Modifier.height(WizhySpacing.xs))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceAround,
-        ) {
-            points.forEach { pt ->
-                Text(
-                    text = pt.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textSecondary,
+
+            // Bottom colored progress bar
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(colors.surfaceElevated),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progressFraction)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(tint),
                 )
             }
         }

@@ -7,7 +7,7 @@
 -->
 # PROJECT_COMMON_RULES.md — Master Rules for All Apps
 
-> **Rules Version:** `v1.4` (Updated: 2026-12-20)  
+> **Rules Version:** `v1.5` (Updated: 2026-12-21)  
 > **Single Source of Truth:** Edit **ONLY** `c:\My Files\Websites\1. AG\4. Apps\PROJECT_COMMON_RULES.md` (and on-demand guides in `4. Apps\shared_guides\`). Run `powershell -ExecutionPolicy Bypass -File .\sync_common_rules.ps1` from `4. Apps\` to sync `.agents/rules/` + `docs/shared/` across all apps.
 
 ---
@@ -43,7 +43,7 @@
 ---
 
 ## 2. APK Build & Wireless Debugging Install Rule
-1. **Debug APK After Every Phase:** Build (`.\gradlew.bat :app:assembleDebug`) and install on the Android phone via **Wireless Debugging** after completing each phase of code changes.
+1. **Debug APK Only After All Phases Complete:** For multi-phase tasks, do **NOT** build (`.\gradlew.bat :app:assembleDebug`) or install on the phone between intermediate phases. Build the debug APK and install it via **Wireless Debugging** **only once after all phases are completed** (or after a single-phase task).
 2. **Wireless ADB Endpoint:** Static IP **`10.216.171.78`**; port changes each session. Run `adb connect 10.216.171.78:<port>` before `adb install -r`. If the port is unknown or unreachable, **ask the user for the updated port**.
 3. **No Release APK/AAB Until Finalized:** Never build `assembleRelease` / `bundleRelease` until explicitly requested AND the Play Store `applicationId` stop gate (Section 6) is confirmed.
 
@@ -52,7 +52,7 @@
 ## 3. Git, GitHub Sync & Clean Repo Rule
 1. **Backup First:** Take a local backup under `Archive/<phase_or_date>_backup/` (or verify clean Git state) before modifying existing files.
 2. **Keep GitHub Clean — Never Push Unwanted Files:** Always verify `git status` and `.gitignore`. **Never** stage or push `Archive/`, `backup_*/`, `*.bak`, `*.zip`, `.idea/`, `build/`, `.gradle/`, `.kotlin/`, temporary test media, or any unwanted local files.
-3. **Sync After Every Task/Phase:** Commit verified changes with a clear message and push to GitHub after every completed task or phase.
+3. **Sync Only After All Phases Complete:** For multi-phase tasks, do **NOT** commit or push between intermediate phases. Commit verified changes with a clear message and push to GitHub **only once after all phases are completed** (or after a single-phase task).
 
 ---
 

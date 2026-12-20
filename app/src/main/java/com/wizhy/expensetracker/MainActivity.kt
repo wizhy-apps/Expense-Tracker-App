@@ -5,25 +5,14 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,6 +26,7 @@ import androidx.navigation.navArgument
 import com.wizhy.expensetracker.data.preferences.UserPreferences
 import com.wizhy.expensetracker.domain.model.TransactionType
 import com.wizhy.expensetracker.ui.components.WizhyErrorBanner
+import com.wizhy.expensetracker.ui.components.WizhyNotchedBottomBar
 import com.wizhy.expensetracker.ui.navigation.WizhyDestination
 import com.wizhy.expensetracker.ui.screens.add_edit.AddEditTransactionScreen
 import com.wizhy.expensetracker.ui.screens.add_edit.AddEditTransactionViewModel
@@ -53,6 +43,7 @@ import com.wizhy.expensetracker.ui.screens.settings.AccountsScreen
 import com.wizhy.expensetracker.ui.screens.settings.AppLockSettingsScreen
 import com.wizhy.expensetracker.ui.screens.settings.CategoriesScreen
 import com.wizhy.expensetracker.ui.screens.settings.CurrencySettingsScreen
+import com.wizhy.expensetracker.ui.screens.settings.EditProfileScreen
 import com.wizhy.expensetracker.ui.screens.settings.SettingsScreen
 import com.wizhy.expensetracker.ui.screens.statistics.StatisticsScreen
 import com.wizhy.expensetracker.ui.screens.statistics.StatisticsViewModel
@@ -127,65 +118,27 @@ private fun WizhyAppShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val isPrimaryTab = WizhyDestination.bottomNavItems.any { it.route == currentRoute }
-    val showFab = currentRoute == WizhyDestination.HOME.route ||
-        currentRoute == WizhyDestination.TRANSACTIONS.route
     val colors = WizhyTheme.colors
 
     Scaffold(
         containerColor = colors.backgroundPrimary,
-        floatingActionButton = {
-            if (showFab) {
-                FloatingActionButton(
-                    onClick = { navController.navigate(WizhyDestination.addTransactionRoute()) },
-                    containerColor = colors.accentPrimary,
-                    contentColor = Color.White,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = "Add Transaction",
-                    )
-                }
-            }
-        },
         bottomBar = {
             if (isPrimaryTab) {
-                NavigationBar(containerColor = colors.surfaceCard) {
-                    WizhyDestination.bottomNavItems.forEach { destination ->
-                        val selected = currentRoute == destination.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = destination.icon,
-                                    contentDescription = destination.label,
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = destination.label,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = colors.accentPrimary,
-                                selectedTextColor = colors.accentPrimary,
-                                unselectedIconColor = colors.textSecondary,
-                                unselectedTextColor = colors.textSecondary,
-                                indicatorColor = colors.accentGlow,
-                            ),
-                        )
-                    }
-                }
+                WizhyNotchedBottomBar(
+                    currentRoute = currentRoute,
+                    onNavigate = { destination ->
+                        navController.navigate(destination.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onAddClick = {
+                        navController.navigate(WizhyDestination.addTransactionRoute())
+                    },
+                )
             }
         },
     ) { innerPadding ->
@@ -222,8 +175,8 @@ private fun WizhyAppShell(
                     val state by vm.uiState.collectAsStateWithLifecycle()
                     DashboardScreen(
                         uiState = state,
-                        onSelectPeriod = vm::selectPeriod,
-                        onSelectCustomRange = vm::setCustomRange,
+                        onMonthSelected = vm::selectMonth,
+                        onTogglePeriodScope = vm::togglePeriodScope,
                         onQuickAddTransaction = { type ->
                             navController.navigate(WizhyDestination.addTransactionRoute(type))
                         },
@@ -232,11 +185,27 @@ private fun WizhyAppShell(
                         },
                         onViewAllTransactions = {
                             navController.navigate(WizhyDestination.TRANSACTIONS.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onOpenReport = {
+                            navController.navigate(WizhyDestination.STATISTICS.route) {
                                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                                 launchSingleTop = true
                                 restoreState = true
                             }
                         },
+                        onOpenSettings = {
+                            navController.navigate(WizhyDestination.SETTINGS.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onOpenAccounts = { navController.navigate(WizhyDestination.ACCOUNTS_ROUTE) },
+                        onOpenRecurring = { navController.navigate(WizhyDestination.RECURRING_ROUTE) },
+                        onOpenExportBackup = { navController.navigate(WizhyDestination.EXPORT_BACKUP_ROUTE) },
+                        onOpenAppLock = { navController.navigate(WizhyDestination.APP_LOCK_SETTINGS_ROUTE) },
                     )
                 }
 
@@ -275,13 +244,27 @@ private fun WizhyAppShell(
                         ),
                     )
                     val state by vm.uiState.collectAsStateWithLifecycle()
-                    StatisticsScreen(uiState = state)
+                    StatisticsScreen(
+                        uiState = state,
+                        onBack = {
+                            navController.navigate(WizhyDestination.HOME.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onMonthSelected = vm::selectMonth,
+                        onSelectExpenseTab = vm::selectExpenseTab,
+                        onSetDonutMode = vm::setDonutMode,
+                        onSelectSlice = vm::selectSlice,
+                    )
                 }
 
                 composable(WizhyDestination.BUDGET.route) {
                     val vm: BudgetViewModel = viewModel(
                         factory = BudgetViewModel.Factory(
                             container.budgetRepository,
+                            container.goalRepository,
                             container.categoryRepository,
                             container.transactionRepository,
                             container.preferencesRepository,
@@ -290,6 +273,17 @@ private fun WizhyAppShell(
                     val state by vm.uiState.collectAsStateWithLifecycle()
                     BudgetScreen(
                         uiState = state,
+                        onBack = {
+                            navController.navigate(WizhyDestination.HOME.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onOpenRecurring = { navController.navigate(WizhyDestination.RECURRING_ROUTE) },
+                        onCreateGoal = vm::createGoal,
+                        onAddGoalContribution = vm::addGoalContribution,
+                        onDeleteGoal = vm::deleteGoal,
                         onCreateBudget = vm::createBudget,
                         onDeleteBudget = vm::deleteBudget,
                         onDismissError = vm::clearError,
@@ -301,6 +295,7 @@ private fun WizhyAppShell(
                     SettingsScreen(
                         preferences = preferences,
                         onThemeModeSelected = onThemeModeSelected,
+                        onOpenEditProfile = { navController.navigate(WizhyDestination.EDIT_PROFILE_ROUTE) },
                         onOpenAccounts = { navController.navigate(WizhyDestination.ACCOUNTS_ROUTE) },
                         onOpenCategories = { navController.navigate(WizhyDestination.CATEGORIES_ROUTE) },
                         onOpenCurrency = { navController.navigate(WizhyDestination.CURRENCY_SETTINGS_ROUTE) },
@@ -320,6 +315,25 @@ private fun WizhyAppShell(
                 composable(WizhyDestination.ACCOUNTS_ROUTE) {
                     AccountsScreen(
                         container = container,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+
+                composable(WizhyDestination.EDIT_PROFILE_ROUTE) {
+                    val scope = rememberCoroutineScope()
+                    EditProfileScreen(
+                        preferences = preferences,
+                        onSave = { first, last, email, avatarPath, updateAvatar ->
+                            scope.launch {
+                                container.preferencesRepository.updateProfile(
+                                    firstName = first,
+                                    lastName = last,
+                                    email = email,
+                                    avatarPath = avatarPath,
+                                    updateAvatar = updateAvatar,
+                                )
+                            }
+                        },
                         onBack = { navController.popBackStack() },
                     )
                 }
@@ -414,6 +428,7 @@ private fun WizhyAppShell(
                         onTagsChange = vm::setTags,
                         onDateChange = vm::setDate,
                         onCreateQuickAccount = vm::createQuickAccount,
+                        onCreateQuickCategory = { name -> vm.createQuickCategory(name) },
                         onSave = vm::save,
                         onBack = { navController.popBackStack() },
                     )
@@ -447,6 +462,7 @@ private fun WizhyAppShell(
                         onTagsChange = vm::setTags,
                         onDateChange = vm::setDate,
                         onCreateQuickAccount = vm::createQuickAccount,
+                        onCreateQuickCategory = { name -> vm.createQuickCategory(name) },
                         onSave = vm::save,
                         onBack = { navController.popBackStack() },
                     )

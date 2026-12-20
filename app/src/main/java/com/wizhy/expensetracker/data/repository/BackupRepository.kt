@@ -18,6 +18,7 @@ class BackupRepository(
             transactionTags = backupDao.getAllTransactionTags(),
             budgets = backupDao.getAllBudgets(),
             recurringRules = backupDao.getAllRecurringRules(),
+            goals = backupDao.getAllGoals(),
         )
         return BackupEngine.serialize(payload)
     }

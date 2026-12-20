@@ -8,6 +8,7 @@ import com.wizhy.expensetracker.data.repository.AccountRepository
 import com.wizhy.expensetracker.data.repository.BackupRepository
 import com.wizhy.expensetracker.data.repository.BudgetRepository
 import com.wizhy.expensetracker.data.repository.CategoryRepository
+import com.wizhy.expensetracker.data.repository.GoalRepository
 import com.wizhy.expensetracker.data.repository.RecurringRepository
 import com.wizhy.expensetracker.data.repository.TransactionRepository
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +48,9 @@ class AppContainer(context: Context) {
     }
     val budgetRepository: BudgetRepository by lazy {
         BudgetRepository(database.budgetDao())
+    }
+    val goalRepository: GoalRepository by lazy {
+        GoalRepository(database.goalDao())
     }
     val recurringRepository: RecurringRepository by lazy {
         RecurringRepository(database.recurringDao(), database.transactionDao())

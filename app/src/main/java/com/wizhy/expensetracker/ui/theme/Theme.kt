@@ -14,13 +14,13 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 enum class ThemeMode(val label: String) {
-    DARK("Dark"),
     LIGHT("Light"),
+    DARK("Dark"),
     SYSTEM("System Default");
 
     companion object {
         fun fromStored(value: String?): ThemeMode =
-            entries.firstOrNull { it.name == value } ?: DARK
+            entries.firstOrNull { it.name == value } ?: LIGHT
     }
 }
 
@@ -64,7 +64,7 @@ object WizhyTheme {
 
 @Composable
 fun WizhyExpenseTheme(
-    themeMode: ThemeMode = ThemeMode.DARK,
+    themeMode: ThemeMode = ThemeMode.LIGHT,
     content: @Composable () -> Unit,
 ) {
     val useDarkTheme = when (themeMode) {
