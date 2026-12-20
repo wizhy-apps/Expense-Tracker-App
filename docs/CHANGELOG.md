@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.0-ui-phase1] - 2026-12-21 (Onboarding Redesign & WebP Assets)
+### Added & Updated
+- Added 4 optimized **WebP** illustrations in `app/src/main/res/drawable-nodpi/` (`quality=86`, `method=6`, `31.0 KB` total): `onboarding_welcome.webp` (`512×512`, `12.5 KB`), `onboarding_currency.webp` (`384×384`, `8.2 KB`), `onboarding_account.webp` (`384×384`, `5.6 KB`), and `onboarding_lock.webp` (`384×384`, `4.7 KB`).
+- Redesigned `OnboardingScreen.kt` with a 4-segment progress bar, `@string/app_name` welcome hero + 3 icon-backed feature highlight cards, selectable currency cards with symbol badges & check indicators, live account preview card with icon-backed account-type chips, and a cleaner App Lock card with biometric `Switch`.
+- Verified `assembleDebug` and `testDebugUnitTest` (`BUILD SUCCESSFUL`).
+
 ## [1.0.0-validated] - 2026-11-28 (Phase 10: Final Release Validation)
 ### Validated
 - Verified `app-release.aab` (`4,813,391` bytes, R8-minified, resource-shrunk, `targetSdk = 36`, `versionCode = 1`, `versionName = "1.0.0"`).
