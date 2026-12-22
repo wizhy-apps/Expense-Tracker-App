@@ -9,7 +9,7 @@
 | :--- | :--- |
 | **App Name** | Expense Tracker |
 | **Package / Application ID** | `com.wizhy.expensetracker` |
-| **GitHub Repository** | `https://github.com/wizhy-studio/Expense-Tracker-App` |
+| **GitHub Repository** | `https://github.com/wizhy-apps/Expense-Tracker-App` |
 | **Active Branch** | `main` |
 | **Version / SDKs** | `1.0.0` • `minSdk = 26`, `compileSdk = 36`, `targetSdk = 36` |
 | **Status** | In Progress |

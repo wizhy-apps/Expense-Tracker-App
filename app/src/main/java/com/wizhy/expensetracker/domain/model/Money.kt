@@ -40,10 +40,12 @@ object SupportedCurrencies {
     }
 }
 
-@JvmInline
-value class Money(val amountMinor: Long)
-
 object MoneyCalculator {
+    private val integerFormatCache: ThreadLocal<MutableMap<Locale, NumberFormat>> =
+        object : ThreadLocal<MutableMap<Locale, NumberFormat>>() {
+            override fun initialValue(): MutableMap<Locale, NumberFormat> = mutableMapOf()
+        }
+
     /**
      * Upper bound (~9.99 billion in 2-decimal currencies) to prevent arithmetic overflow
      * when summing many transactions.
@@ -100,7 +102,10 @@ object MoneyCalculator {
         val minor = absMinor % divisor
 
         val locale = if (info.code == "INR") Locale.forLanguageTag("en-IN") else Locale.US
-        val intFormatter = NumberFormat.getIntegerInstance(locale)
+        val cache = integerFormatCache.get() ?: mutableMapOf<Locale, NumberFormat>().also {
+            integerFormatCache.set(it)
+        }
+        val intFormatter = cache.getOrPut(locale) { NumberFormat.getIntegerInstance(locale) }
         val majorFormatted = intFormatter.format(major)
 
         val amountStr = if (scale == 0) {

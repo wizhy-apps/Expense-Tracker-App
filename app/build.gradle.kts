@@ -67,6 +67,16 @@ android {
         buildConfig = true
     }
 
+    defaultConfig {
+        resourceConfigurations += listOf("en")
+    }
+
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+
     ksp {
         arg("room.schemaLocation", "$projectDir/schemas")
     }

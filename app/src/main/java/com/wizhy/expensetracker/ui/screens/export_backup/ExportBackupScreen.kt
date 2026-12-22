@@ -65,8 +65,8 @@ fun ExportBackupScreen(
                 val accs = container.accountRepository.observeAccountsWithBalances(true).first()
                     .associate { it.account.id to it.account }
                 val cats = container.categoryRepository.observeAll().first().associateBy { it.id }
-                val csv = ExportEngine.generateCsv(txs, accs, cats)
                 withContext(Dispatchers.IO) {
+                    val csv = ExportEngine.generateCsv(txs, accs, cats)
                     context.contentResolver.openOutputStream(uri)?.use { it.write(csv.toByteArray()) }
                 }
             }.onSuccess {

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.1-opt] - 2026-12-23 (Surgical Dead-Code Removal & Performance Optimization)
+### Changed & Fixed
+- **Dead-Code Removal:** Removed unused `value class Money`, unused `CategoryBarChart.currencyCode` parameter, unused `DashboardUiState` fields (`accounts`, `categoryBreakdown`, `budgetSummaries`, `hasAnyTransactions`) and `BudgetUiState.previousPeriodHistory` with their wasted computations, 6 unused `strings.xml` entries, and 3 unused Compose imports (`defaultMinSize`, `width`, `clip`).
+- **Performance & Main-Thread Safety:** Moved avatar decode, downsampling (`inJustDecodeBounds` + `inSampleSize`), crop, and WebP compression off the Main thread onto `Dispatchers.IO` (`EditProfileScreen`, `DashboardScreen`, `SettingsScreen`). Moved `ExportEngine.generateCsv` onto `Dispatchers.IO`. Added `.flowOn(Dispatchers.Default)` to `DashboardViewModel`, `BudgetViewModel`, and `StatisticsViewModel` combine chains. Cached `NumberFormat.getIntegerInstance(locale)` per thread/locale in `MoneyCalculator.format`. Memoized `InteractiveDonutChart` geometry/`Stroke`/pointer keys and `WizhySplitAmountText` `AnnotatedString`.
+- **Packaging, Icons & Repo Hygiene:** Added `localeFilters += listOf("en")` and `META-INF/{AL2.0,LGPL2.1}` excludes in `app/build.gradle.kts`; migrated `DashboardScreen` to `Icons.AutoMirrored.Outlined.ReceiptLong`; added `*.zip` to `.gitignore`; updated GitHub URL in `PROJECT_LANDSCAPE.md`.
+
 ## [1.1.0-lavender-ui] - 2026-12-21 (Premium Lavender UI Redesign — Phases 1–6)
 ### Added & Updated
 - **Theme & Navigation Shell (Phase 1):** Switched default theme to airy **Light Lavender** (`#7C5CFC`, `#F6F6FA`, `#FFFFFF`) with matching **Dark Lavender** option. Added `WizhyIcons.kt`, `WizhyIconTile`, `WizhyCircularBackButton`, `WizhySegmentedPillToggle`, `WizhyMonthPickerPill`, `WizhySplitAmountText`, and `WizhyNotchedBottomBar` (4 tabs: `Home`, `Report`, `Plan`, `Settings` + centered floating Lavender `+` FAB).

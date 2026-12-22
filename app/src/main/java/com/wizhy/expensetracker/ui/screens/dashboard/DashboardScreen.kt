@@ -1,6 +1,5 @@
 package com.wizhy.expensetracker.ui.screens.dashboard
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,12 +16,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.Backup
@@ -30,7 +29,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
@@ -69,9 +67,9 @@ import com.wizhy.expensetracker.ui.components.WizhyEmptyState
 import com.wizhy.expensetracker.ui.components.WizhyIconTile
 import com.wizhy.expensetracker.ui.components.WizhyMonthPickerPill
 import com.wizhy.expensetracker.ui.components.WizhySplitAmountText
+import com.wizhy.expensetracker.ui.components.rememberLocalAvatarBitmap
 import com.wizhy.expensetracker.ui.theme.WizhySpacing
 import com.wizhy.expensetracker.ui.theme.WizhyTheme
-import java.io.File
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -428,7 +426,7 @@ fun DashboardScreen(
                         .offset(y = (-8).dp),
                 ) {
                     WizhyEmptyState(
-                        icon = Icons.Outlined.ReceiptLong,
+                        icon = Icons.AutoMirrored.Outlined.ReceiptLong,
                         title = "No transactions yet",
                         description = "Tap the + button below to record your first expense or income.",
                         actionLabel = "Add Expense",
@@ -565,12 +563,7 @@ private fun HomeAvatarButton(
     onClick: () -> Unit,
 ) {
     val colors = WizhyTheme.colors
-    val bitmap = remember(avatarPath) {
-        avatarPath?.let { path ->
-            val file = File(path)
-            if (file.exists()) runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull() else null
-        }
-    }
+    val bitmap = rememberLocalAvatarBitmap(avatarPath)
     val initials = remember(displayName) {
         displayName.trim()
             .split(" ")

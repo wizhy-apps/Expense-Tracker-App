@@ -1,6 +1,5 @@
 package com.wizhy.expensetracker.ui.screens.settings
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -61,10 +60,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wizhy.expensetracker.data.preferences.UserPreferences
+import com.wizhy.expensetracker.ui.components.rememberLocalAvatarBitmap
 import com.wizhy.expensetracker.ui.theme.ThemeMode
 import com.wizhy.expensetracker.ui.theme.WizhySpacing
 import com.wizhy.expensetracker.ui.theme.WizhyTheme
-import java.io.File
 
 @Composable
 fun SettingsScreen(
@@ -85,12 +84,7 @@ fun SettingsScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
 
-    val avatarBitmap = remember(preferences.avatarPath) {
-        preferences.avatarPath?.let { path ->
-            val file = File(path)
-            if (file.exists()) runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull() else null
-        }
-    }
+    val avatarBitmap = rememberLocalAvatarBitmap(preferences.avatarPath)
     val initials = remember(preferences.displayName) {
         preferences.displayName.trim()
             .split(" ")

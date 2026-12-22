@@ -16,14 +16,15 @@ import com.wizhy.expensetracker.data.repository.CategoryRepository
 import com.wizhy.expensetracker.data.repository.TransactionRepository
 import com.wizhy.expensetracker.domain.calculator.BudgetCalculator
 import com.wizhy.expensetracker.domain.calculator.BudgetProgress
-import com.wizhy.expensetracker.domain.calculator.CategorySpendingSummary
 import com.wizhy.expensetracker.domain.calculator.DashboardCalculator
 import com.wizhy.expensetracker.domain.calculator.DashboardPeriod
 import com.wizhy.expensetracker.domain.model.TransactionType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
 import java.time.LocalDate
@@ -44,14 +45,10 @@ data class DashboardUiState(
     val periodIncomeByCurrency: Map<String, Long> = emptyMap(),
     val periodExpenseByCurrency: Map<String, Long> = emptyMap(),
     val weeklyDeltaMinor: Long = 0L,
-    val accounts: List<AccountWithBalance> = emptyList(),
     val accountsById: Map<Long, AccountEntity> = emptyMap(),
     val categoriesById: Map<Long, CategoryEntity> = emptyMap(),
-    val categoryBreakdown: List<CategorySpendingSummary> = emptyList(),
-    val budgetSummaries: List<BudgetProgress> = emptyList(),
     val budgetAlerts: List<BudgetProgress> = emptyList(),
     val groupedTransactions: List<DailyTransactionGroup> = emptyList(),
-    val hasAnyTransactions: Boolean = false,
     val userDisplayName: String = "Wizhy User",
     val avatarPath: String? = null,
 )
@@ -176,18 +173,14 @@ class DashboardViewModel(
             periodIncomeByCurrency = summary.periodIncomeByCurrency,
             periodExpenseByCurrency = summary.periodExpenseByCurrency,
             weeklyDeltaMinor = weeklyDelta,
-            accounts = accounts,
             accountsById = accountsMap,
             categoriesById = categoriesMap,
-            categoryBreakdown = summary.categoryBreakdown,
-            budgetSummaries = allBudgetProgress.take(3),
             budgetAlerts = alerts,
             groupedTransactions = groups,
-            hasAnyTransactions = transactions.isNotEmpty(),
             userDisplayName = prefs.displayName,
             avatarPath = prefs.avatarPath,
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = DashboardUiState(),

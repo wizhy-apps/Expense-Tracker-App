@@ -36,10 +36,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -51,8 +51,13 @@ import androidx.compose.ui.unit.dp
 import com.wizhy.expensetracker.data.preferences.UserPreferences
 import com.wizhy.expensetracker.ui.components.WizhyCircularBackButton
 import com.wizhy.expensetracker.ui.components.WizhyPrimaryButton
+import com.wizhy.expensetracker.ui.components.calculateInSampleSize
+import com.wizhy.expensetracker.ui.components.rememberLocalAvatarBitmap
 import com.wizhy.expensetracker.ui.theme.WizhySpacing
 import com.wizhy.expensetracker.ui.theme.WizhyTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
@@ -65,6 +70,7 @@ fun EditProfileScreen(
 ) {
     val colors = WizhyTheme.colors
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var firstName by remember(preferences.firstName) { mutableStateOf(preferences.firstName) }
     var lastName by remember(preferences.lastName) { mutableStateOf(preferences.lastName) }
@@ -76,38 +82,51 @@ fun EditProfileScreen(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri: Uri? ->
         if (uri != null) {
-            val savedPath = runCatching {
-                val input = context.contentResolver.openInputStream(uri) ?: return@runCatching null
-                val original = input.use { BitmapFactory.decodeStream(it) } ?: return@runCatching null
-                val size = 256
-                val side = minOf(original.width, original.height)
-                val x = (original.width - side) / 2
-                val y = (original.height - side) / 2
-                val cropped = Bitmap.createBitmap(original, x, y, side, side)
-                val scaled = Bitmap.createScaledBitmap(cropped, size, size, true)
-                val outFile = File(context.filesDir, "profile_avatar.webp")
-                val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    Bitmap.CompressFormat.WEBP_LOSSY
-                } else {
-                    @Suppress("DEPRECATION")
-                    Bitmap.CompressFormat.WEBP
+            scope.launch {
+                val savedPath = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val targetDecodeSize = 512
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        context.contentResolver.openInputStream(uri)?.use { stream ->
+                            BitmapFactory.decodeStream(stream, null, bounds)
+                        } ?: return@runCatching null
+                        val decodeOpts = BitmapFactory.Options().apply {
+                            inSampleSize = calculateInSampleSize(bounds, targetDecodeSize, targetDecodeSize)
+                        }
+                        val original = context.contentResolver.openInputStream(uri)?.use { stream ->
+                            BitmapFactory.decodeStream(stream, null, decodeOpts)
+                        } ?: return@runCatching null
+
+                        val size = 256
+                        val side = minOf(original.width, original.height)
+                        val x = (original.width - side) / 2
+                        val y = (original.height - side) / 2
+                        val cropped = Bitmap.createBitmap(original, x, y, side, side)
+                        if (cropped != original) original.recycle()
+                        val scaled = Bitmap.createScaledBitmap(cropped, size, size, true)
+                        if (scaled != cropped) cropped.recycle()
+
+                        val outFile = File(context.filesDir, "profile_avatar.webp")
+                        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            Bitmap.CompressFormat.WEBP_LOSSY
+                        } else {
+                            @Suppress("DEPRECATION")
+                            Bitmap.CompressFormat.WEBP
+                        }
+                        FileOutputStream(outFile).use { fos -> scaled.compress(format, 86, fos) }
+                        scaled.recycle()
+                        outFile.absolutePath
+                    }.getOrNull()
                 }
-                FileOutputStream(outFile).use { fos -> scaled.compress(format, 86, fos) }
-                outFile.absolutePath
-            }.getOrNull()
-            if (savedPath != null) {
-                localAvatarPath = savedPath
-                avatarChanged = true
+                if (savedPath != null) {
+                    localAvatarPath = savedPath
+                    avatarChanged = true
+                }
             }
         }
     }
 
-    val avatarBitmap = remember(localAvatarPath) {
-        localAvatarPath?.let { path ->
-            val file = File(path)
-            if (file.exists()) runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull() else null
-        }
-    }
+    val avatarBitmap = rememberLocalAvatarBitmap(localAvatarPath)
     val initials = remember(firstName, lastName) {
         listOf(firstName, lastName)
             .mapNotNull { it.trim().firstOrNull()?.uppercaseChar() }

@@ -33,6 +33,7 @@ Archive/
 backup/
 backup_*/
 *.bak
+*.zip
 
 # OS & Temp
 .DS_Store

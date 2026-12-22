@@ -9,10 +9,12 @@ import com.wizhy.expensetracker.data.preferences.UserPreferencesRepository
 import com.wizhy.expensetracker.data.repository.CategoryRepository
 import com.wizhy.expensetracker.data.repository.TransactionRepository
 import com.wizhy.expensetracker.domain.model.TransactionType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
 import java.time.YearMonth
@@ -128,7 +130,7 @@ class StatisticsViewModel(
             categories = items,
             selectedCategoryIndex = activeSlice?.takeIf { it in items.indices } ?: if (items.isNotEmpty()) 0 else null,
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = ReportUiState(),

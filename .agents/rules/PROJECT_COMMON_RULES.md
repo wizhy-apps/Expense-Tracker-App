@@ -7,7 +7,7 @@
 -->
 # PROJECT_COMMON_RULES.md — Master Rules for All Apps
 
-> **Rules Version:** `v1.5` (Updated: 2026-12-21)  
+> **Rules Version:** `v1.6` (Updated: 2026-12-22)  
 > **Single Source of Truth:** Edit **ONLY** `c:\My Files\Websites\1. AG\4. Apps\PROJECT_COMMON_RULES.md` (and on-demand guides in `4. Apps\shared_guides\`). Run `powershell -ExecutionPolicy Bypass -File .\sync_common_rules.ps1` from `4. Apps\` to sync `.agents/rules/` + `docs/shared/` across all apps.
 
 ---
@@ -76,14 +76,21 @@
 
 ---
 
-## 7. Documentation & New App Bootstrap
+## 7. AdMob Monetization & Ad-Ready Architecture
+- **Standard Ad Network:** All Wizhy apps will integrate **Google AdMob** in future monetization phases (never hardcode ad SDK calls directly inside UI screens or ViewModels).
+- **Ad-Ready Architecture From Day One:** Isolate ad logic behind a dedicated `ads/` abstraction (`AdConfig`, `AdPlacement`, `AdManager` interface + `NoOpAdManager` stub while ads are off) and reusable Compose slots (e.g., `AdBannerSlot`, collapsing to `0.dp` when disabled) so enabling real AdMob later requires minimal refactoring (swapping the implementation, adding the SDK/App ID, and adding Google UMP consent).
+- **Safe Placement & UX Rules:** Never place ads where they obstruct primary interactive controls (e.g., calculator keypad, critical forms, navigation). Keep banner/interstitial/app-open slots decoupled and gated behind feature flags (`BuildConfig` / `AdConfig`), and never commit live AdMob unit IDs into public repos (use Google test IDs during debug/dev).
+
+---
+
+## 8. Documentation & New App Bootstrap
 - **Root (mandatory):** `PROJECT_LANDSCAPE.md`, `CHANGELOG.md`, `README.md`.
 - **`docs/` (on demand):** `ARCHITECTURE.md`, `TESTING.md`, `PLAY_STORE_CHECKLIST.md`, `UI_REDESIGN_PLAN.md`, `implementation_plan.md`, plus synced `docs/shared/*.md`.
 - **New App Bootstrap:** For any new numbered folder inside `4. Apps/`, scaffold root `PROJECT_LANDSCAPE.md`, `CHANGELOG.md`, `README.md`, `docs/`, add to the Master App Registry, and run `.\sync_common_rules.ps1`.
 
 ---
 
-## 8. Mandatory End-Only Safety & Execution Summary
+## 9. Mandatory End-Only Safety & Execution Summary
 Send **only once at the end** of every completed task, message, or phase gate, always using the exact heading **`### 🛡️ Safety & Execution Summary`**. Measure **True Elapsed Time** from the user's request timestamp to final completion.
 
 ### 🛡️ Safety & Execution Summary

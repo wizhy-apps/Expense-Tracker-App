@@ -1,5 +1,7 @@
 package com.wizhy.expensetracker.ui.components
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -39,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +65,9 @@ import androidx.compose.ui.unit.sp
 import com.wizhy.expensetracker.ui.navigation.WizhyDestination
 import com.wizhy.expensetracker.ui.theme.WizhySpacing
 import com.wizhy.expensetracker.ui.theme.WizhyTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -330,18 +336,20 @@ fun WizhySplitAmountText(
     decimalColor: Color = primaryColor.copy(alpha = 0.6f),
     modifier: Modifier = Modifier,
 ) {
-    val dotIndex = formattedAmount.lastIndexOf('.')
-    val text = buildAnnotatedString {
-        if (dotIndex > 0) {
-            withStyle(SpanStyle(color = primaryColor)) {
-                append(formattedAmount.substring(0, dotIndex))
-            }
-            withStyle(SpanStyle(color = decimalColor)) {
-                append(formattedAmount.substring(dotIndex))
-            }
-        } else {
-            withStyle(SpanStyle(color = primaryColor)) {
-                append(formattedAmount)
+    val text = remember(formattedAmount, primaryColor, decimalColor) {
+        val dotIndex = formattedAmount.lastIndexOf('.')
+        buildAnnotatedString {
+            if (dotIndex > 0) {
+                withStyle(SpanStyle(color = primaryColor)) {
+                    append(formattedAmount.substring(0, dotIndex))
+                }
+                withStyle(SpanStyle(color = decimalColor)) {
+                    append(formattedAmount.substring(dotIndex))
+                }
+            } else {
+                withStyle(SpanStyle(color = primaryColor)) {
+                    append(formattedAmount)
+                }
             }
         }
     }
@@ -576,4 +584,52 @@ fun WizhyErrorBanner(
             }
         }
     }
+}
+
+internal fun calculateInSampleSize(
+    options: BitmapFactory.Options,
+    reqWidth: Int,
+    reqHeight: Int,
+): Int {
+    val height = options.outHeight
+    val width = options.outWidth
+    var inSampleSize = 1
+    if (height > reqHeight || width > reqWidth) {
+        val halfHeight = height / 2
+        val halfWidth = width / 2
+        while (halfHeight / inSampleSize >= reqHeight && halfWidth / inSampleSize >= reqWidth) {
+            inSampleSize *= 2
+        }
+    }
+    return inSampleSize
+}
+
+@Composable
+internal fun rememberLocalAvatarBitmap(
+    avatarPath: String?,
+    maxDimensionPx: Int = 256,
+): Bitmap? {
+    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = avatarPath, key2 = maxDimensionPx) {
+        val decoded = if (avatarPath.isNullOrBlank()) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                val file = File(avatarPath)
+                if (!file.exists()) {
+                    null
+                } else {
+                    runCatching {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(file.absolutePath, bounds)
+                        val decodeOpts = BitmapFactory.Options().apply {
+                            inSampleSize = calculateInSampleSize(bounds, maxDimensionPx, maxDimensionPx)
+                        }
+                        BitmapFactory.decodeFile(file.absolutePath, decodeOpts)
+                    }.getOrNull()
+                }
+            }
+        }
+        value = decoded
+    }
+    return bitmap
 }

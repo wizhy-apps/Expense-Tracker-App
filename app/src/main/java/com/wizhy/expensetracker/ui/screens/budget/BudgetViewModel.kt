@@ -17,10 +17,12 @@ import com.wizhy.expensetracker.domain.calculator.GoalProgressCalculator
 import com.wizhy.expensetracker.domain.model.BudgetPeriodType
 import com.wizhy.expensetracker.domain.model.CategoryType
 import com.wizhy.expensetracker.domain.model.MoneyCalculator
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -29,7 +31,6 @@ data class BudgetUiState(
     val primaryCurrencyCode: String = "INR",
     val goals: List<GoalProgress> = emptyList(),
     val activeBudgets: List<BudgetProgress> = emptyList(),
-    val previousPeriodHistory: List<BudgetProgress> = emptyList(),
     val expenseCategories: List<CategoryEntity> = emptyList(),
     val errorMessage: String? = null,
 )
@@ -79,31 +80,14 @@ class BudgetViewModel(
 
         val goalProgressList = goals.map { GoalProgressCalculator.evaluate(it) }
 
-        val historyProgress = budgets
-            .filter { it.periodType != BudgetPeriodType.CUSTOM || !it.isActive }
-            .map { budget ->
-                val prevRef = when (budget.periodType) {
-                    BudgetPeriodType.WEEKLY -> today.minusWeeks(1)
-                    BudgetPeriodType.MONTHLY -> today.minusMonths(1)
-                    BudgetPeriodType.CUSTOM -> today
-                }
-                BudgetCalculator.evaluateProgress(
-                    budget = budget,
-                    transactions = transactions,
-                    categoriesById = categoriesMap,
-                    referenceDate = prevRef,
-                )
-            }
-
         BudgetUiState(
             primaryCurrencyCode = prefs.defaultCurrencyCode,
             goals = goalProgressList,
             activeBudgets = activeProgress,
-            previousPeriodHistory = historyProgress,
             expenseCategories = expenseCategories,
             errorMessage = error,
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = BudgetUiState(),

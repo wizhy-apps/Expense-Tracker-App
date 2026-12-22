@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -180,7 +181,6 @@ fun StatisticsScreen(
             } else {
                 CategoryBarChart(
                     items = uiState.categories.take(6),
-                    currencyCode = uiState.currencyCode,
                 )
             }
         }
@@ -266,23 +266,32 @@ private fun InteractiveDonutChart(
     val gapDegrees = if (items.size > 1) 4.5f else 0f
 
     val total = totalMinor.coerceAtLeast(1L).toFloat()
-    val sweeps = items.map { (it.amountMinor.toFloat() / total) * 360f }
-    val startAngles = mutableListOf<Float>()
-    var cursor = -90f
-    sweeps.forEach { sweep ->
-        startAngles.add(cursor)
-        cursor += sweep
+    val (sweeps, startAngles) = remember(items, total) {
+        val computedSweeps = items.map { (it.amountMinor.toFloat() / total) * 360f }
+        val computedStarts = ArrayList<Float>(computedSweeps.size)
+        var cursor = -90f
+        computedSweeps.forEach { sweep ->
+            computedStarts.add(cursor)
+            cursor += sweep
+        }
+        computedSweeps to computedStarts
     }
 
-    val activeTooltipData = selectedIndex?.takeIf { it in items.indices }?.let { idx ->
-        val midAngleDeg = startAngles[idx] + sweeps[idx] / 2f
-        val rad = Math.toRadians(midAngleDeg.toDouble())
-        val radius = (chartPx - strokePx) / 2f
-        val cx = chartPx / 2f
-        val cy = chartPx / 2f
-        val x = cx + (radius * cos(rad)).toFloat()
-        val y = cy + (radius * sin(rad)).toFloat()
-        Triple(items[idx].percentOfTotal, x, y)
+    val bgStroke = remember(strokePx) { Stroke(width = strokePx) }
+    val sliceStroke = remember(strokePx) { Stroke(width = strokePx, cap = StrokeCap.Butt) }
+    val activeSliceStroke = remember(strokePx) { Stroke(width = strokePx + 6f, cap = StrokeCap.Butt) }
+
+    val activeTooltipData = remember(selectedIndex, items, startAngles, sweeps, chartPx, strokePx) {
+        selectedIndex?.takeIf { it in items.indices }?.let { idx ->
+            val midAngleDeg = startAngles[idx] + sweeps[idx] / 2f
+            val rad = Math.toRadians(midAngleDeg.toDouble())
+            val radius = (chartPx - strokePx) / 2f
+            val cx = chartPx / 2f
+            val cy = chartPx / 2f
+            val x = cx + (radius * cos(rad)).toFloat()
+            val y = cy + (radius * sin(rad)).toFloat()
+            Triple(items[idx].percentOfTotal, x, y)
+        }
     }
 
     Box(
@@ -298,7 +307,7 @@ private fun InteractiveDonutChart(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(items) {
+                    .pointerInput(items, startAngles, sweeps, strokePx) {
                         detectTapGestures { tapOffset ->
                             val cx = size.width / 2f
                             val cy = size.height / 2f
@@ -333,7 +342,7 @@ private fun InteractiveDonutChart(
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,
-                    style = Stroke(width = strokePx),
+                    style = bgStroke,
                 )
 
                 items.forEachIndexed { idx, item ->
@@ -346,10 +355,7 @@ private fun InteractiveDonutChart(
                         useCenter = false,
                         topLeft = topLeft,
                         size = arcSize,
-                        style = Stroke(
-                            width = if (isActive) strokePx + 6f else strokePx,
-                            cap = StrokeCap.Butt,
-                        ),
+                        style = if (isActive) activeSliceStroke else sliceStroke,
                     )
                 }
             }
@@ -406,7 +412,6 @@ private fun InteractiveDonutChart(
 @Composable
 private fun CategoryBarChart(
     items: List<ReportCategoryItem>,
-    currencyCode: String,
 ) {
     val colors = WizhyTheme.colors
     val maxAmt = items.maxOfOrNull { it.amountMinor }?.coerceAtLeast(1L) ?: 1L
